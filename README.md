@@ -98,6 +98,15 @@ with ImpactStore("impact.sqlite3") as store:
 
 ## Command-line example
 
+Version 0.4.0 and newer supports a read-only comparison of an existing SQLite store:
+
+```bash
+impact compare --db impact.sqlite3 --source refund-policy \
+  --before policy-old.txt --after policy-new.txt --fail-on-impact
+```
+
+It prints JSON, or use `--format html` for a local HTML report. `--fail-on-impact` exits with status 1 when recorded observations overlap the changes, document versions do not match, or no observations exist for the requested source. Invalid files or databases exit with status 2. A successful check still cannot rule out effects outside recorded passages. Source text files are read without converting line endings so their hashes match text recorded exactly as supplied.
+
 From the repository directory, compare the included example documents:
 
 ```bash

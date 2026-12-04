@@ -1,6 +1,8 @@
 """Zero-network demo for the change-impact workflow."""
 import argparse
+import json
 import re
+import sqlite3
 from pathlib import Path
 
 from change_impact import ImpactStore, render_html
@@ -25,7 +27,37 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     demo = commands.add_parser("demo", help="Run a zero-network example")
     demo.add_argument("--html", type=Path, help="Write a new HTML report; refuses to overwrite")
+    compare = commands.add_parser("compare", help="Compare source versions against a recorded SQLite database")
+    compare.add_argument("--db", type=Path, required=True, help="Existing observations database")
+    compare.add_argument("--source", required=True)
+    compare.add_argument("--before", type=Path, required=True)
+    compare.add_argument("--after", type=Path, required=True)
+    compare.add_argument("--format", choices=("json", "html"), default="json")
+    compare.add_argument("--fail-on-impact", action="store_true", help="Exit 1 if affected, stale, or no matching observations")
     args = parser.parse_args()
+    if args.command == "compare":
+        if not args.db.is_file():
+            parser.error("database does not exist or is not a regular file")
+        try:
+            with args.before.open(encoding="utf-8", newline="") as file:
+                before = file.read()
+            with args.after.open(encoding="utf-8", newline="") as file:
+                after = file.read()
+            # Open an existing database read-only to avoid creating or modifying it.
+            with sqlite3.connect(args.db.resolve().as_uri() + "?mode=ro", uri=True) as db:
+                rows = db.execute("SELECT id, source, document_hash, question, start_line, end_line, answer, metadata FROM observations WHERE source = ? ORDER BY id", (args.source,)).fetchall()
+            names = ("id", "source", "document_hash", "question", "start_line", "end_line", "answer", "metadata")
+            records = [dict(zip(names, row)) for row in rows]
+            for record in records:
+                record["metadata"] = json.loads(record["metadata"])
+            from impact_prototype import analyze
+            report = analyze(before, after, records, args.source)
+        except (OSError, ValueError, KeyError, sqlite3.Error) as exc:
+            parser.error(str(exc))
+        print(render_html(report) if args.format == "html" else json.dumps(report, indent=2, ensure_ascii=False))
+        if args.fail_on_impact and (report["affected"] or report["version_mismatches"] or not report["observation_count"]):
+            raise SystemExit(1)
+        return
     report = demo_report()
     if args.html:
         try:

@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from impact_prototype import analyze, document_hash, render_flow, render_html
 
 
@@ -17,6 +18,12 @@ class ImpactTests(unittest.TestCase):
         result = analyze(self.old, self.old, [dict(self.record, document_hash="old")], "policy")
         self.assertEqual(result["affected"], [])
         self.assertEqual(result["version_mismatches"], ["Refund period?"])
+
+    def test_document_hash_is_not_recomputed_for_each_record(self):
+        from impact_prototype import document_hash as actual_hash
+        with patch("impact_prototype.document_hash", wraps=actual_hash) as hashed:
+            analyze(self.old, self.old, [self.record] * 100, "policy")
+        self.assertEqual(hashed.call_count, 2)
 
     def test_insertion_considers_adjacent_lines(self):
         result = analyze(self.old, self.old.replace("Shipping", "New policy.\nShipping"), [self.record], "policy")
