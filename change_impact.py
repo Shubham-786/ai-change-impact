@@ -53,6 +53,38 @@ class ImpactStore:
                 (source, document_hash(document), question, start_line, end_line, answer, encoded))
         return int(cursor.lastrowid)
 
+    def record_chunk(self, *, source: str, document: str, question: str, chunk: str,
+                     start_index: int | None = None, chunk_id: str | None = None,
+                     answer: str | None = None, metadata: dict[str, Any] | None = None) -> int:
+        """Record an exact retrieved chunk, using a Python character offset if needed.
+
+        Without an offset, a chunk must occur exactly once. Offsets count Unicode
+        characters, not UTF-8 bytes. Ambiguous or transformed chunks are rejected.
+        """
+        if not isinstance(chunk, str) or not chunk:
+            raise ValueError("chunk must be a nonempty string")
+        if start_index is None:
+            start_index = document.find(chunk)
+            if start_index < 0:
+                raise ValueError("chunk is not present in document")
+            if document.find(chunk, start_index + 1) != -1:
+                raise ValueError("chunk occurs more than once; provide start_index")
+        if type(start_index) is not int or start_index < 0 or document[start_index:start_index + len(chunk)] != chunk:
+            raise ValueError("start_index does not identify the exact chunk in document")
+        start_line = len(document[:start_index].splitlines()) + 1
+        # A preceding non-terminated line is the line containing the chunk.
+        if start_index and not document[:start_index].endswith(("\n", "\r", "\v", "\f", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029")):
+            start_line -= 1
+        end_offset = start_index + len(chunk) - 1
+        end_line = len(document[:end_offset].splitlines()) + 1
+        if end_offset and not document[:end_offset].endswith(("\n", "\r", "\v", "\f", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029")):
+            end_line -= 1
+        extra = dict(metadata or {})
+        if chunk_id is not None:
+            extra["chunk_id"] = chunk_id
+        return self.record(source=source, document=document, question=question, start_line=start_line,
+                           end_line=end_line, answer=answer, metadata=extra)
+
     def compare(self, *, source: str, before: str, after: str) -> dict[str, Any]:
         """Return known affected observations and version mismatches."""
         rows = self._db.execute(

@@ -42,9 +42,13 @@ def render_html(report: dict) -> str:
         f'<li><strong>{escape(c["kind"])}</strong> · old lines {escape(c["old_lines"])}'
         f'<pre>- {escape(chr(10).join(c["before"]))}\n+ {escape(chr(10).join(c["after"]))}</pre></li>'
         for c in changes) or "<li>No changed lines found.</li>"
-    questions = "".join(
-        f'<li>{escape(item["question"])} <small>· lines {escape(item["span"])}</small></li>'
-        for item in affected) or "<li>No recorded spans matched.</li>"
+    def question_row(item: dict) -> str:
+        evidence = "".join(f'<li>Overlaps {escape(c["kind"])} at old lines {escape(c["old_lines"])}</li>'
+                           for c in item["changes"])
+        return (f'<li>{escape(item["question"])} <small>· lines {escape(item["span"])}</small>'
+                f'<ul>{evidence}</ul></li>')
+
+    questions = "".join(question_row(item) for item in affected) or "<li>No recorded spans matched.</li>"
     mismatches = "".join(f"<li>{escape(question)}</li>" for question in stale) or "<li>None.</li>"
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

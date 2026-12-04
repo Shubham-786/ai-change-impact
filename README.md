@@ -39,6 +39,41 @@ python -m pip install .
 
 To build a local wheel, run `python -m pip install build` and then `python -m build`.
 
+## Try the demo
+
+With version 0.3.0 or newer, run a small local keyword-retrieval example without a model, API key, or network:
+
+```bash
+python -m pip install --upgrade ai-change-impact-prototype
+impact demo --html demo-report.html
+```
+
+Open the generated HTML file to inspect the recorded question and change. The command refuses to overwrite an existing report. The demo is illustrative: it does not run a language model or measure answer quality.
+
+## Record retrieved chunks
+
+Version 0.3.0 and newer can map an exact chunk back to the source without manually counting lines:
+
+```python
+from change_impact import ImpactStore
+
+source_text = "Refund policy\nRefunds are available for 30 days.\n"
+with ImpactStore("impact.sqlite3") as store:
+    store.record_chunk(source="policy", document=source_text, question="Refund period?",
+                       chunk="Refunds are available for 30 days.", chunk_id="refund-1")
+    report = store.compare(source="policy", before=source_text,
+                           after=source_text.replace("30 days", "14 days"))
+    print(report["affected"])
+```
+
+Chunks must occur exactly in the original source text. If a chunk occurs more than once, provide its `start_index` as a Python character offset. Transformed or OCR-altered text must be mapped to the source by the caller; incorrect mappings are rejected rather than guessed. The chunk identifier is stored in observation metadata, preserving compatibility with the 0.2 SQLite schema.
+
+For LangChain-style `Document` objects, `impact_langchain.record_document` accepts `page_content` and optional `metadata["start_index"]` and `metadata["chunk_id"]`. The adapter has no LangChain dependency. The application must provide the matching original source text; metadata is not copied automatically.
+
+See [`examples/langchain_chunk.py`](examples/langchain_chunk.py) for a runnable example using a real LangChain `Document`; install `langchain-core` separately to run it. It demonstrates the adapter with a constructed document, not a production retriever.
+
+[`examples/rag_smoke_test.py`](examples/rag_smoke_test.py) exercises a small offline LangChain retrieval-and-answer pipeline end to end. It uses keyword retrieval and a deterministic answer function; it does not call an LLM or use a vector database. Install `langchain-core` separately, then run `python examples/rag_smoke_test.py` from the source checkout.
+
 ## Record and replay from Python
 
 No external service is required for recording or comparison.

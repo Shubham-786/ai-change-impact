@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-change-impact-prototype"
-version = "0.2.0"
+version = "0.3.0"
 description = "Local-first change impact analysis and visual reports for RAG applications"
 readme = "README.md"
 license = {text = "MIT"}
@@ -24,6 +24,7 @@ Issues = "https://github.com/Shubham-786/ai-change-impact/issues"
 
 [project.scripts]
 impact-prototype = "impact_prototype:main"
+impact = "impact_demo:main"
 
 [tool.setuptools]
-py-modules = ["impact_prototype", "change_impact"]
+py-modules = ["impact_prototype", "change_impact", "impact_demo", "impact_langchain"]
