@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Local-first change impact analysis for RAG applications.">
+  <title>AI Change Impact</title>
+  <style>
+    body { max-width: 52rem; margin: 4rem auto; padding: 0 1.25rem; font: 1rem/1.65 system-ui, sans-serif; color: #1b2940; }
+    h1, h2 { line-height: 1.2; } code, pre { background: #eff3f8; border-radius: .35rem; padding: .15rem .35rem; }
+    pre { padding: 1rem; overflow-x: auto; } a { color: #1859aa; } .note { border-left: .25rem solid #d18c10; padding-left: 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>AI Change Impact</h1>
+    <p>Find recorded RAG questions that retrieved changed document passages, then replay them through your application.</p>
+    <p class="note">Alpha software: it identifies known line-level dependencies, not every affected answer. Run a full evaluation suite as well.</p>
+    <h2>Install</h2>
+    <pre><code>pip install ai-change-impact-prototype</code></pre>
+    <h2>How it works</h2>
+    <p>Record a retrieved passage and its document version in SQLite. Compare the original document with an updated version to find recorded observations whose line ranges overlap the changes. Optionally replay those questions with your own pipeline.</p>
+    <p>Mermaid flowcharts and local HTML reports show the affected observations and version mismatches. Reports may include source excerpts and questions.</p>
+    <h2>Get started</h2>
+    <ul>
+      <li><a href="https://github.com/Shubham-786/ai-change-impact#readme">Usage, examples, and architecture</a></li>
+      <li><a href="https://pypi.org/project/ai-change-impact-prototype/">PyPI package</a></li>
+      <li><a href="https://github.com/Shubham-786/ai-change-impact/releases">Releases</a></li>
+      <li><a href="https://github.com/Shubham-786/ai-change-impact/blob/main/SECURITY.md">Security and disclosure</a></li>
+    </ul>
+  </main>
+</body>
+</html>
