@@ -1,5 +1,5 @@
 import unittest
-from impact_prototype import analyze, document_hash
+from impact_prototype import analyze, document_hash, render_flow, render_html
 
 
 class ImpactTests(unittest.TestCase):
@@ -25,6 +25,24 @@ class ImpactTests(unittest.TestCase):
     def test_invalid_span_rejected(self):
         with self.assertRaises(ValueError):
             analyze(self.old, self.old, [dict(self.record, start_line=0)], "policy")
+
+    def test_flow_includes_counts_without_source_text(self):
+        report = analyze(self.old, self.old.replace("30 days", "14 days"),
+                         [self.record, dict(self.record, question="stale", document_hash="old")], "policy")
+        diagram = render_flow(report)
+        self.assertIn('1 affected observations', diagram)
+        self.assertIn('1 version mismatches', diagram)
+        self.assertNotIn('Refund period?', diagram)
+        self.assertNotIn('30 days', diagram)
+
+    def test_html_escapes_user_content(self):
+        report = analyze(self.old, self.old.replace("30 days", "<script>alert(1)</script>"),
+                         [dict(self.record, question="<img src=x onerror=alert(1)>")], "policy")
+        page = render_html(report)
+        self.assertIn("&lt;script&gt;", page)
+        self.assertIn("&lt;img", page)
+        self.assertNotIn("<script>", page)
+        self.assertNotIn("<img", page)
 
 
 if __name__ == "__main__":

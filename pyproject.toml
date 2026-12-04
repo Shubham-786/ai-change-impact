@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-change-impact-prototype"
-version = "0.1.0"
-description = "Local prototype for finding recorded RAG questions affected by document changes"
+version = "0.2.0"
+description = "Local-first change impact analysis and visual reports for RAG applications"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"

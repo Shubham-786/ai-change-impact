@@ -9,7 +9,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any, Callable
 
-from impact_prototype import analyze, document_hash
+from impact_prototype import analyze, document_hash, render_flow, render_html
 
 
 class ImpactStore:

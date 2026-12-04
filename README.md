@@ -6,18 +6,15 @@ Find recorded RAG questions that retrieved a changed passage, then replay those 
 
 ## How it works
 
-```text
-RAG application                       Document update
-  |                                      |
-  | record question, source,             | before and after text
-  | document hash and line span          |
-  v                                      v
-Local SQLite observations ----------> line diff + span matching
-                                             |
-                                             v
-                               affected observations + stale versions
-                                             |
-                               optional caller-provided replay
+```mermaid
+flowchart LR
+    A["RAG application"] -->|"Record source, hash and retrieved lines"| B["Local SQLite"]
+    C["Before and after documents"] --> D["Line diff"]
+    B --> E["Match versions and spans"]
+    D --> E
+    E --> F["Affected observations"]
+    E --> G["Version mismatches"]
+    F -.-> H["Optional replay through your pipeline"]
 ```
 
 Your application supplies the source text, a stable source identifier, and the line range it retrieved. The package hashes the source text and records the observation. During comparison, it computes a line diff and finds observations whose recorded spans overlap changed lines. It reports records for a different document version separately. Insertions are matched against adjacent old lines.
@@ -73,6 +70,32 @@ impact-prototype examples/before.md examples/after.md examples/records.json --so
 ```
 
 The JSON report includes changed lines, affected questions, and records whose document hash does not match the provided old version. The example identifies the refund-period question as affected by the change from 30 to 14 days.
+
+## Visualize an impact report
+
+Version 0.2.0 and newer can render an analysis as a Mermaid flowchart:
+
+```python
+from change_impact import render_flow
+
+print(render_flow(report))  # report is returned by ImpactStore.compare()
+```
+
+Or generate the Mermaid source from the example files:
+
+```bash
+impact-prototype examples/before.md examples/after.md examples/records.json --source policy --format mermaid
+```
+
+Paste the output into a Mermaid code block in GitHub Markdown or another compatible viewer. The diagram shows change, affected-observation, and version-mismatch counts; it does not include source text or questions. The optional replay node describes an available next step and does not mean replay was performed. Use the JSON report to inspect the evidence.
+
+For a self-contained local HTML report with clickable sections and the actual changed passages and questions:
+
+```bash
+impact-prototype examples/before.md examples/after.md examples/records.json --source policy --format html > impact-report.html
+```
+
+Open `impact-report.html` in a browser. No server or network connection is needed. The report contains potentially sensitive source excerpts and questions; store and share it accordingly. Python callers can use `render_html(report)` from `change_impact`.
 
 ## Direct comparison without SQLite
 
