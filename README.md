@@ -4,6 +4,26 @@ Find recorded RAG questions that retrieved a changed passage, then replay those 
 
 **Status: alpha prototype.** This project is not yet published to PyPI. Its name and API may change. It reports known line-level dependencies, not every potentially affected answer.
 
+## How it works
+
+```text
+RAG application                       Document update
+  |                                      |
+  | record question, source,             | before and after text
+  | document hash and line span          |
+  v                                      v
+Local SQLite observations ----------> line diff + span matching
+                                             |
+                                             v
+                               affected observations + stale versions
+                                             |
+                               optional caller-provided replay
+```
+
+Your application supplies the source text, a stable source identifier, and the line range it retrieved. The package hashes the source text and records the observation. During comparison, it computes a line diff and finds observations whose recorded spans overlap changed lines. It reports records for a different document version separately. Insertions are matched against adjacent old lines.
+
+Replay is opt-in and calls your function once per affected observation. It compares returned strings with stored answers; it does not evaluate factual correctness or automatically update an index.
+
 ## Installation
 
 Requires Python 3.10 or newer. Clone this repository and install from its directory:
@@ -64,6 +84,14 @@ report = analyze(before, "Refunds within 14 days.\n", records, source="policy")
 ## Scope and validation
 
 This only identifies recorded retrievals overlapping line-level edits; insertions conservatively touch neighboring lines. It cannot identify indirect dependencies, newly relevant documents, changes in retrieval behavior, or semantic effects. Missing or stale provenance must not be treated as unaffected. Replay requires a user-supplied function; the package does not test answer correctness, parse PDFs, or connect to tracing systems. Run full evaluation suites as well. Source text and questions remain local unless the supplied function sends them elsewhere; reports can contain sensitive content.
+
+Line numbers are 1-based and inclusive in the exact source text your application recorded. Document identity uses the SHA-256 hash of its UTF-8 text, so a version mismatch requires separate review. Diffing uses Python's `splitlines()`: changes that affect only line endings or the final newline do not produce changed line spans even though the document hashes differ. The matching algorithm can flag unchanged material around insertions and may align repeated lines in unexpected ways. An empty affected list is not a guarantee that no answer is impacted.
+
+## Data and security
+
+The SQLite database contains source identifiers, questions, optional answers, line ranges, document hashes, and metadata in plaintext. It does not store the full source document, but reports include the changed text. Protect database files and reports using your environment's access controls and retention procedures. The SDK does not send telemetry or make network requests; your replay function may do both. See [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
+
+The store uses SQLite's default thread behavior: use a separate `ImpactStore` instance per thread. Database schema migrations, multi-process coordination beyond SQLite's own behavior, and compatibility guarantees across alpha versions are not yet provided.
 
 Next validate with real users: compare the effort needed to find affected cases in Phoenix, Langfuse, and DeepEval against this approach on the same document changes. Measure setup time, relevant cases found and missed, and developer time saved. No user interviews or competitor hands-on benchmark have yet been conducted.
 

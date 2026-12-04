@@ -18,6 +18,10 @@ classifiers = [
     "Topic :: Software Development :: Testing",
 ]
 
+[project.urls]
+Repository = "https://github.com/Shubham-786/ai-change-impact"
+Issues = "https://github.com/Shubham-786/ai-change-impact/issues"
+
 [project.scripts]
 impact-prototype = "impact_prototype:main"
 
