@@ -2,7 +2,7 @@
 
 Find recorded RAG questions that retrieved a changed passage, then replay those questions against your updated pipeline. AI Change Impact stores provenance locally in SQLite and has no runtime dependencies.
 
-**Status: alpha prototype.** This project is not yet published to PyPI. Its name and API may change. It reports known line-level dependencies, not every potentially affected answer.
+**Status: alpha prototype.** Its API may change. It reports known line-level dependencies, not every potentially affected answer.
 
 ## How it works
 
@@ -26,7 +26,13 @@ Replay is opt-in and calls your function once per affected observation. It compa
 
 ## Installation
 
-Requires Python 3.10 or newer. Clone this repository and install from its directory:
+Requires Python 3.10 or newer. Install from PyPI:
+
+```bash
+python -m pip install ai-change-impact-prototype
+```
+
+Alternatively, install from the source checkout:
 
 ```bash
 git clone https://github.com/Shubham-786/ai-change-impact.git
@@ -34,7 +40,7 @@ cd ai-change-impact
 python -m pip install .
 ```
 
-A public `pip install` by package name will be available only after the distribution is published to PyPI. To build a local wheel, run `python -m pip install build` and then `python -m build`.
+To build a local wheel, run `python -m pip install build` and then `python -m build`.
 
 ## Record and replay from Python
 
