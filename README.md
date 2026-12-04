@@ -6,13 +6,15 @@ Find recorded RAG questions that retrieved a changed passage, then replay those 
 
 ## Installation
 
-Requires Python 3.10 or newer. Install a downloaded wheel with:
+Requires Python 3.10 or newer. Clone this repository and install from its directory:
 
 ```bash
-python -m pip install ./dist/ai_change_impact_prototype-0.1.0-py3-none-any.whl
+git clone https://github.com/Shubham-786/ai-change-impact.git
+cd ai-change-impact
+python -m pip install .
 ```
 
-Or, from a source checkout, use `python -m pip install .`. A public `pip install` by package name will be available only after an owner publishes the distribution to PyPI.
+A public `pip install` by package name will be available only after the distribution is published to PyPI. To build a local wheel, run `python -m pip install build` and then `python -m build`.
 
 ## Record and replay from Python
 
@@ -36,16 +38,19 @@ with ImpactStore("impact.sqlite3") as store:
 
 `replay` calls the supplied function for each affected observation; it does not update your index, run an evaluator, or verify correctness. Your function can make network calls, incur costs, or have side effects. Repeated observations are replayed separately. Version mismatches appear in the report and require review. The database stores questions, answers, and metadata in plaintext; handle access, retention, and deletion yourself.
 
-## Run
+## Command-line example
 
-Python 3.10 or newer is required. From this directory:
+From the repository directory, compare the included example documents:
 
 ```bash
-python3 -m unittest discover -s tests
-python3 impact_prototype.py examples/before.md examples/after.md examples/records.json --source policy
+impact-prototype examples/before.md examples/after.md examples/records.json --source policy
 ```
 
-The JSON report includes changed lines, affected questions, and records whose document hash does not match the provided old version. To integrate, record the exact source identifier, `document_hash(text)`, question, and 1-based inclusive line range for each retrieved passage. Hash the exact Unicode text passed to `analyze`.
+The JSON report includes changed lines, affected questions, and records whose document hash does not match the provided old version. The example identifies the refund-period question as affected by the change from 30 to 14 days.
+
+## Direct comparison without SQLite
+
+Record the exact source identifier, `document_hash(text)`, question, and 1-based inclusive line range for each retrieved passage. Hash the exact Unicode text passed to `analyze`.
 
 ```python
 from impact_prototype import analyze, document_hash
